@@ -2,7 +2,7 @@
 
 ;----/ RAPORT /--------------------------------------------------------------
 
-rhead  DB 'BDIFF v',VER,' *** (c)1996 ''marikaz''',13,10
+rhead  DB 'BDIFF v',VER,' * (c)1996 ''marikaz''',13,10
        RHEADL = ($-rhead)
 
 file1  DB 13,10,'1. '
@@ -27,7 +27,8 @@ _size2 DB 10 DUP(20h)
        DB 13,10
        FILE2L = ($-file2)
 
-dhead  DB 13,10,'   Znalezione roznice:',13,10,13,10
+dhead  DB 13,10,'   Znalezione roznice:'
+       DB 13,10,13,10
        DB '       OFFSET    1    2',13,10
        DB '   ----------  ---  ---',13,10
        DHEADL = ($-dhead)
@@ -35,22 +36,24 @@ dhead  DB 13,10,'   Znalezione roznice:',13,10,13,10
 form0  DB 3 DUP(20h)
 _offs  DB '0000000000'
        DB 3 DUP (20h)
-   _b1 DB '  '
+   _b1 DB '##'
        DB 3 DUP (20h)
-   _b2 DB '  '
+   _b2 DB '##'
        DB 13,10
        FORM0L = ($-form0)
 
-par_b  DB '   (' ;tymczasowo(?)
-   _b  DB 2 DUP(20h),')',13,10
-       PARBL = ($-par_b)
+;parametr '/b' (tymczasowo)?
+paramB  DB '   [b='
+    _b  DB '##',']'
+        DB 13,10
+        PRB = ($-paramB)
 
 ;-----/ INFO I BLEDY /-------------------------------------------------------
 
 ;brak argumentow albo /?
 hErrMsg DB 'Porownaj binarnie dwa pliki i wyswietl roznice.',13,10,13,10
         DB '  BDIFF.EXE [/d] [/b[=]nn] [drive:][path]<file1> [drive:][path]<file2>',13,10,13,10
-        DB '/b[=]nn      Przerwij po znalezieniu nn roznic, nn=0..99',13,10
+        DB '/b[=]nn      Przerwij po znalezieniu nn roznic, nn=0..99,',13,10
         DB '             nn=0 nie przerywaj (domyslnie).',13,10
         DB '/d           Wyswietl ofsety w liczbach dziesietnych.',13,10
         DB 'file1,file2  Nazwy porownywanych plikow.',13,10
@@ -80,12 +83,12 @@ sErrMsg DB 'Nie znaleziono sciezki lub pliku.',13,10
 
 ;---/ KOMUNIKATY /-----------------------------------------------------------
 
-ndMsg DB 13,10,'   Nie znaleziono roznic.',13,10
+ndMsg DB '   Nie znaleziono roznic.',13,10
       NDM = ($-ndMsg)
 
-dsMsg DB 13,10,'   Pliki maja rozne rozmiary.'
+dsMsg DB '   Pliki maja rozne rozmiary.',13,10
       DSM = ($-dsMsg)
 
-tmMsg DB 13,10,'   Znaleziono zbyt wiele roznic, '
-      DB 'dalsze dzialanie jest pozbawione sensu.',13,10
+tmMsg DB '   Znaleziono zbyt wiele roznic,',13,10
+      DB '   dalsze poszukiwania sa pozbawione sensu.',13,10
       TMM = ($-tmMsg)

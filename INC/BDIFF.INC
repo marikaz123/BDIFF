@@ -35,11 +35,11 @@ CNT   ENDS
 
 DIVAX MACRO val
        IFB <val>
-        .ERR 'Brak dzielnika.'
-        EXITM ;nie kontynuuj po bledach
-         ELSEIF val EQ 0
-         .ERR 'Dzielenie przez 0'
-         EXITM
+        val=1
+       ENDIF
+       IF val EQ 0
+        .ERR 'DIVAX: Dzielenie przez 0!'
+        EXITM
        ENDIF
       push bx
       mov bx,val
@@ -52,7 +52,7 @@ HIDE  = 0
 SHOW  = 1
 SHAPE = 2
         IFB <cmd>
-        .ERR 'Nie podano opcji.'
+         .ERR 'Nie podano opcji.'
          EXITM
         ENDIF
         IF cmd EQ 0
