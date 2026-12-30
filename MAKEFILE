@@ -1,29 +1,32 @@
 #  makefile for BDIFF.EXE
+#  maker /B /DDEBUG        #BDIFF  with debug info
 
+APPNAME=bdiff
 ASM=tasm
 LINK=tlink
 
+OUTDIR=bin
+INCDIR=inc
+
 !if $d(DEBUG)
+APPNAME=$(APPNAME)_d
 ASMFLAGS=/m /zi
-LINKFLAGS=/v
+LINKFLAGS=/v /m
 !else
 ASMFLAGS=/m
 LINKFLAGS=/x
 !endif
 
-OUTDIR=bin
-INCDIR=inc
-
 OBJ=main.obj garg.obj comp.obj comm.obj
-INC=$(INCDIR)\bdiff.inc $(INCDIR)\form.inc
-EXE=$(OUTDIR)\bdiff.exe
+INC=$(INCDIR)\bdiff.inc
+EXE=$(OUTDIR)\$(APPNAME)
 
 all: $(OUTDIR) $(EXE)
 
 $(OUTDIR):
            @if not exist $(OUTDIR) mkdir $(OUTDIR)
 
-main.obj: main.asm $(INC)
+main.obj: main.asm $(INC) $(INCDIR)\form.inc
           $(ASM) $(ASMFLAGS) main.asm
 garg.obj: garg.asm $(INC)
           $(ASM) $(ASMFLAGS) garg.asm
@@ -35,6 +38,6 @@ comm.obj: comm.asm $(INC)
 $(EXE): $(OBJ) $(INC)
         $(LINK) $(LINKFLAGS) $(OBJ),$(EXE)
 clean:
-       del $(OUTDIR)\*.map
-       del $(OUTDIR)\*.exe
+       #del $(OUTDIR)\*.map
+       #del $(OUTDIR)\*.exe
        del *.obj
