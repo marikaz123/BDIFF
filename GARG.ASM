@@ -75,20 +75,18 @@ switch:
            jb @@err4
            cmp ah,'9'
            ja @@err4
-           sub ax,3030h
-           mov bl,10
-           mov bh,ah
-           mul bl
-           add al,bh
+           and ax,0f0fh
+           xchg al,ah
+           aad
+           jmp @@wr
+     @@sd:
+           dec si ;wyrownaj ofset
+           and al,0fh
      @@wr:
            mov es:[maxDiff.bMax],al ;(DO INNEJ ZMIENNEJ)
            cmp BYTE PTR [si],20h
            ja @@err4
            jmp pcl
-     @@sd:
-           dec si ;wyrownaj ofset
-           sub al,30h
-           jmp @@wr
 
 caseD:
            cmp al,'d'
@@ -118,8 +116,8 @@ caseD:
            cmp es:[param],11b
            jne @@err1
            cmp es:[maxDiff.bMAX],-1
-           jne @@1                  ; jak rowny -1
-           mov es:[maxDiff.bMAX],0  ; to wstaw 0 (czy to zmieniac?)
+           jne @@1                  ; znacznik -1?
+           mov es:[maxDiff.bMAX],0  ; to wstaw 0
       @@1:
            xor ax,ax
            ret

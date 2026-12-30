@@ -1,13 +1,17 @@
 COMMENT #-------------------------------------------------------------------+
 
   BDIFF v1.0 *** (c)1996 'marikaz'
-  Porownaj bimarnie dwa pliki i pokaz roznice.
+  Porownaj binarnie dwa pliki i pokaz roznice.
   Compare the two files as binary files and print out the differences.
 
   Skladnia:
   BDIFF.EXE [/d] [/b[=]nn] [drive:][path]<file1> [drive:][path]<file2>
 
-+-----------------------------------------------------------------/ F2609 /-#
+  /d pokaz ofsety w liczbach dziesietnych (domyslnie hex.)
+  /b przerwij po znalezieniu nn roznic, nn=0..99, (domyslnie 0=nie przerywaj)
+  file1,file2 nazwy (+sciezki) porownywanych plikow
+
++---------------------------------------------------------------/ MOD2612 /-#
 
 INCLUDE .\INC\bdiff.inc
 INCLUDE ..\..\_MAC\fileio.mac
@@ -20,7 +24,7 @@ EXTRN  ConvDate:PROC,ConvTime:PROC
 EXTRN  Write2Scr:PROC,CpyStr:PROC
 EXTRN  Long2HexR:PROC,Long2DecR:PROC
 EXTRN  Long2Dec:PROC,Byte2dDec:PROC
-EXTRN  TrueName:PROC,Working2:PROC
+EXTRN  TrueName:PROC,Running1:PROC
 ;EXTRN  ToLower:PROC
 PUBLIC vProc
 
@@ -29,9 +33,9 @@ Start:
         mov ax,@DATA
         mov es,ax
         xor ax,ax
-        mov cx,TNBL ;128
+        mov cx,TNBL
         mov di,OFFSET fbuffs
-        rep stosw ;zeruj bufory filespec
+        rep stosw ;zeruj bufory
         CURSOR SHAPE ;CURSOR <cmd>,[mem]
         mov es:[cshp],cx
         CURSOR HIDE
@@ -48,7 +52,7 @@ Start:
         mov si,OFFSET fSpec2
         call Truename
         ;call ToLower
-        FFIND fSpec1 ;FFIND (FINDFIRST) <fileSpec>,[fileAttribute]
+        FFIND fSpec1
         jc not_exists
         mov ah,2fh
         int 21h ;ES:BX -> DTA
@@ -109,8 +113,8 @@ f2snz:
         mov dx,OFFSET dhead
         mov cx,DHEADL
         call Write2Scr
-        ;---
-        FOPEN fspec1,RE ;FOPEN <fileSpec>,[accessMode]
+
+        FOPEN fspec1,RE
         jc err_file_io
         mov hTmp,ax
         FOPEN fspec2,RE
@@ -118,12 +122,12 @@ f2snz:
         mov bx,ax
 do:
         xchg bx,hTmp
-        FREAD f1Buff,BLEN ;FREAD <buffer>,[fsize]
+        FREAD f1Buff,BLEN
         jc err_file_io
         mov dx,ax
         cmp ax,0
         je eof
-        xchg htmp,bx
+        xchg hTmp,bx
         FREAD f2Buff,BLEN
         jc err_file_io
         cmp ax,0
@@ -131,27 +135,30 @@ do:
 
         mov cx,ax  ;dx=file1, ax=file2
         cmp dx,ax  ;roznica w rozmiarze? cmp al,'0'
-        jae cmpr   ;ok?
+        jae cmpr
         mov cx,dx
   cmpr:
-        call Working2 ;Working
+        call Running1 ;caly czas dzialam
         lea si,f1buff
         lea di,f2buff
         call Compare ;i:si=buf1,di=buf2 o:cy,ax=1 user lim.,ah=2 prg. lim.
         jnc do
 eof:
-        FCLOSE ;FCLOSE [handle]
-        xchg bx,htmp
         FCLOSE
+        FCLOSE hTmp
         mov bx,ax ;status w bx
         ;--- pokaz param.b (tymczasowo?) ---
-         mov al,[maxDiff.bMax]
-         mov di,offset _b
-         call Byte2dDec
-         mov cx,PARBL
-         mov dx,offset par_b
-         call Write2Scr
-        ;----------------------------------
+        mov al,[maxDiff.bMax]
+        mov di,offset _b
+        call Byte2dDec
+        mov cx,PRB
+        mov dx,offset paramB
+        call Write2Scr
+        ;-----------------------------------
+        mov ax,0e20h ;usun pozostalosc po 'proc.running1'
+        int 10h
+        mov al,8
+        int 10h
         jmp messages
 exit:
         CURSOR SHOW,cshp
@@ -182,7 +189,7 @@ messages:
         mov dx,OFFSET ndMsg
         mov cx,NDM
         call Write2Scr
-        jmp exit ;???
+        jmp exit ;(?)
 chk_sizes:
         mov ax,[f1Size.fsL]
         mov dx,[f1Size.fsH]
@@ -259,7 +266,7 @@ cshp DW ?
 
 currOffs CNT  <0>
 diffCnt  CNT  <0>
-maxDiff  DLIM <?,-1>  ;-1 jako znacznik
+maxDiff  DLIM <,-1>  ;-1 jako znacznik
 param    FL   <0,0,0> ;f0 rezerwowy
 
 INCLUDE .\INC\form.inc
@@ -272,6 +279,6 @@ fSpec2 DB TNBL DUP(?)
 f1Buff DB BLEN DUP(?)
 f2Buff DB BLEN DUP(?)
 
-        .STACK
+        .STACK 100h
 
         END Start

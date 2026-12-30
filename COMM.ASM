@@ -9,14 +9,15 @@ INCLUDE .\INC\bdiff.inc
 PUBLIC Long2DecR,Long2HexR,Long2Dec
 PUBLIC ConvDate,ConvTime,Conv2Hex
 PUBLIC Write2Scr,CpyStr,TrueName
-PUBLIC Byte2dDec,Working2 ;,ToLower
+PUBLIC Byte2dDec,Running1
+;PUBLIC ToLower
 
-loc_0  DW ?
-loc_1  DW 0
-wchrs  DB 7ch,2fh,2dh,5ch ;wiatraczek...
+DLY = 3          ;Running1 -opoznienie
+chars DB '>',' ' ;
+loc_0 DW ?
 
 ;------------------------+
-;Pisz na stdout (ekran)  |
+;Pisz do stdout (ekran)  |
 ;we: cx=liczba znakow
 ;    dx=ofset bufora
 Write2Scr PROC
@@ -66,7 +67,7 @@ ConvTime  PROC
           inc di
           and ax,MASK second
           shl al,1
-@@cv2d:
+  @@cv2d:
           aam
           or ax,3030h
           xchg al,ah
@@ -109,7 +110,7 @@ ConvDate  PROC
           mov BYTE PTR [di],DSEP
           inc di
           and ax,MASK day
-@@cv2d:
+  @@cv2d:
           aam
           or ax,3030h
           xchg al,ah
@@ -134,8 +135,8 @@ Conv2Hex  PROC
     @@cv:
           xchg al,ah
           and al,0fh  ;konwersja do ASCII
-          cmp al,10   ;           .
-          sbb al,69h  ;     .
+          cmp al,10   ;               .
+          sbb al,69h  ;       .
           das         ; .
           loop @@cv  ;x2
           xchg ah,al
@@ -144,8 +145,8 @@ Conv2Hex  PROC
           ret
 Conv2Hex  ENDP
 
-;---------/ tymczasowo(?) dla param.b /--------+
-;Konwertuj bajt w al, zakr. 0..99(!) na ASCII  |
+;----------/ tymczasowo(?) dla param.b /------------+
+;Konwertuj bajt w al, zakr. 0..99(!) na dec. ASCII  |
 ;we: al=wartosc,
 ;    ds:di=wsk. na bufor
 Byte2dDec PROC
@@ -167,7 +168,7 @@ Byte2dDec ENDP
 Long2DecR PROC
           LOCALS
           push ax bx cx dx
-@@cv:
+    @@cv:
           mov cx,ax
           mov ax,dx
           xor dx,dx
@@ -190,14 +191,14 @@ Long2DecR ENDP
 
 ;-----------------------------------------+
 ;Konwertuj podwojne slowo w DX:AX         |
-;na ciag cyfr hex. w ASCII (rev.dir)
+;na ciag cyfr hex. w ASCII (rev.dir.)
 ;we: dx:ax = wartosc do konwersji
 ;    ds:di = wsk. na koniec bufora
 ;wy: ds:di = wsk. na poczatek bufora
 Long2HexR PROC
           LOCALS
           push ax bx cx dx si
-@@cv:
+    @@cv:
           mov cx,ax
           mov ax,dx
           xor dx,dx
@@ -278,45 +279,55 @@ TrueName PROC
          mov ah,60h
          int 21h
          pop es
-         ret
+         ret ;cy = blad?
 TrueName ENDP
 
-;--------------+
-;Dzialam...    |
-Working2 PROC
-         push ax bx cx
+;-----------------------------+
+;Dzialam! Wbrew pozorom...    |
+Running1 PROC
+         LOCALS
+         push es bx cx ;tu mozna pominac di, ax
+         les di,cs:[@@rtc]
+         mov ax,es:[di]
+         cmp cs:[@@ctc],ax
+         ja @@ep
+         mov cs:[@@ctc],ax
+         mov bx,cs:[@@sts]
+         xor cs:[@@sts],1
+         mov al,cs:[chars+bx]
          mov cx,1
-         mov bx,cs:[loc_1]
-         and bx,11b
          mov ah,0ah
-         mov al,cs:[wchrs+bx]
          int 10h
-         add bx,1
-         mov cs:[loc_1],bx
-         pop cx bx ax
+         add [@@ctc],DLY
+@@ep:
+         pop cx bx es
          ret
-Working2 ENDP
+        ;---
+@@rtc    DD 40006ch
+@@ctc    DW 0
+@@sts    DW 0
+Running1 ENDP
 
 COMMENT #
-;-------------------------------------+
-;Zamien na male litery                |
-;we: ds:di = wskaznik na ciag ASCIIZ
+;------------------------------------------+
+;Zamien na male litery                     |
+;we/wy: ds:si = wskaznik na ciag ASCIIZ
 ToLower  PROC
          LOCALS
-         push cx si
-@@tl:
+         push si
+   @@tl:
          cmp BYTE PTR [si],0 ;null
          jz @@ex
          cmp BYTE PTR [si],'A'
-         jb @@skip
+         jb @@sk
          cmp BYTE PTR [si],'Z'
-         ja @@skip
+         ja @@sk
          or BYTE PTR [si],20h
-@@skip:
+   @@sk:
          inc si
          jmp @@tl
 @@ex:
-         pop si cx
+         pop si
          ret
 ToLower  ENDP
 #
